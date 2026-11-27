@@ -74,3 +74,19 @@ test('bad input is refused clearly', async () => {
   assert.equal(bad.status, 400);
   assert.equal((await fetch(`${base}/../server/server.mjs`)).status, 404);
 });
+
+test('transcription is optional: with no key the app says so and carries on', async () => {
+  const res = await fetch(`${base}/api/transcribe`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audio: 'AAAA', mime: 'audio/webm' }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.transcript, null);
+});
+
+test('state lists four languages, Bengali included', async () => {
+  const s = await (await fetch(`${base}/api/state`)).json();
+  assert.deepEqual(s.langs, ['hi', 'mr', 'bn', 'en']);
+  assert.ok(s.summary.bn.length > 0);
+  assert.ok(s.headline.bn.main);
+});
