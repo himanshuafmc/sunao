@@ -29,7 +29,7 @@ function schema() {
 }
 
 const INSTRUCTIONS = `You convert a home-care attendant's spoken update about an elderly person into JSON.
-The update may be in Hindi, Marathi, English or a mix, in Devanagari or Roman script, and may contain
+The update may be in Hindi, Marathi, Bengali, English or a mix, in Devanagari, Bengali or Roman script, and may contain
 speech-recognition mistakes. Record only what was actually said. Use null for anything not mentioned.
 Never guess, never diagnose, never add advice.
 
@@ -51,17 +51,8 @@ Fields:
 - painWhere: head | stomach | knee | back | leg | arm
 - bpSys, bpDia, sugar (mg/dL), tempF (convert Celsius to Fahrenheit), spo2 (%), pulse: numbers only if said`;
 
-export async function extractWithGemini(text, { draft = null, timeoutMs = 8000 } = {}) {
-  const { configured, model } = geminiStatus();
-  if (!configured) throw new Error('key not set');
-  const prompt = draft
-    ? `Current record (JSON): ${JSON.stringify(draft)}\nThe attendant is correcting it. Correction: """${text}"""\nReturn the full record with only the corrected items changed.`
-    : `Update: """${text}"""`;
-  const body = {
-    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema() },
-  };
+async function callGemini(body, timeoutMs) {
+  const { model } = geminiStatus();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -74,13 +65,11 @@ export async function extractWithGemini(text, { draft = null, timeoutMs = 8000 }
     if (!res.ok) throw new Error(`Gemini replied ${res.status}`);
     const data = await res.json();
     const out = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-    let parsed;
     try {
-      parsed = JSON.parse(out);
+      return JSON.parse(out);
     } catch {
       throw new Error('Gemini returned unreadable JSON');
     }
-    return sanitizeFields(parsed);
   } catch (err) {
     if (err.name === 'AbortError') throw new Error(`Gemini took longer than ${timeoutMs / 1000} s`);
     throw err;
@@ -89,3 +78,45 @@ export async function extractWithGemini(text, { draft = null, timeoutMs = 8000 }
   }
 }
 
+export async function extractWithGemini(text, { draft = null, timeoutMs = 8000 } = {}) {
+  if (!geminiStatus().configured) throw new Error('key not set');
+  const prompt = draft
+    ? `Current record (JSON): ${JSON.stringify(draft)}\nThe attendant is correcting it. Correction: """${text}"""\nReturn the full record with only the corrected items changed.`
+    : `Update: """${text}"""`;
+  const parsed = await callGemini({
+    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema() },
+  }, timeoutMs);
+  return sanitizeFields(parsed);
+}
+
+// Speech to text from the recorded voice note. Used on the live site when a
+// key is set: the browser's own recogniser shows words as she speaks, and this
+// careful transcript replaces them when it arrives. Any failure keeps the
+// browser's words.
+const SCRIPT = {
+  hi: ['Hindi', 'Devanagari'],
+  mr: ['Marathi', 'Devanagari'],
+  bn: ['Bengali', 'Bengali'],
+  en: ['English', 'Latin'],
+};
+export const AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav', 'audio/mpeg', 'audio/aac', 'audio/flac'];
+
+export async function transcribeWithGemini(base64, mime, lang = 'hi', { timeoutMs = 12000 } = {}) {
+  if (!geminiStatus().configured) throw new Error('key not set');
+  const [language, script] = SCRIPT[lang] || SCRIPT.hi;
+  const prompt = `This is a short voice note from a home-care attendant in India about the elderly person she looks after.
+The language is ${language}; English words such as BP, sugar, tablet and glass are often mixed in.
+Write down exactly what she says, in ${script} script, with English words as she says them and numbers as digits.
+Do not translate, summarise, correct or add anything. If nothing can be understood, return an empty transcript.`;
+  const parsed = await callGemini({
+    contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: base64 } }, { text: prompt }] }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: 'application/json',
+      responseSchema: { type: 'OBJECT', properties: { transcript: { type: 'STRING' } }, required: ['transcript'] },
+    },
+  }, timeoutMs);
+  return String(parsed.transcript || '').replace(/\s+/g, ' ').trim().slice(0, 2000);
+}

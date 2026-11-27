@@ -6,10 +6,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { filledCount, mergeFields, parseUpdate, parseYesNo, sanitizeFields } from './parser.mjs';
-import { extractWithGemini, geminiStatus } from './gemini.mjs';
+import { AUDIO_TYPES, extractWithGemini, geminiStatus, transcribeWithGemini } from './gemini.mjs';
 import { describeRules, evaluate } from './rules.mjs';
-import { applyAnswer, followUps, LANGS, phrases, readback, shareText, summarise } from './describe.mjs';
+import { applyAnswer, followUps, LANGS, phraseItems, phrases, readback, shareText, summarise } from './describe.mjs';
 import { dateLabel, Store } from './store.mjs';
+import { answerQuestion, evaluateDay, headline, medicineLine, medicineSchedule, trends } from './day.mjs';
 import { PATIENT, SAMPLES } from './seed.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,19 +115,70 @@ function preview(fields, todayUpdates) {
     fields,
     understood: filledCount(fields) > 0,
     readback: Object.fromEntries(LANGS.map((l) => [l, readback(fields, l)])),
-    items: Object.fromEntries(LANGS.map((l) => [l, phrases(fields, l)])),
+    items: Object.fromEntries(LANGS.map((l) => [l, phraseItems(fields, l)])),
     followUps: followUps(fields, todayUpdates),
     alerts: evaluate(fields),
   };
 }
 
+// Today's alerts: the latest of each kind from the updates, plus whole-day
+// alerts (hours since urine, water so far). Red first.
+// A later update can settle some alerts: urine passed after "no urine yet",
+// a proper meal after "ate little". Events such as a fall or chest pain, and
+// readings, are never settled this way; they stay for the whole day.
+const HOUR = 3_600_000;
+const SETTLED_BY = {
+  'no-urine-yet': (f) => f.urine === 'yes',
+  'no-urine-8h': (f) => f.urine === 'yes',
+  'missed-medicine': (f, gap) => f.medicines === 'given' && gap <= 4 * HOUR,
+  'ate-little': (f) => f.food === 'half' || f.food === 'full',
+  'drank-little': (f) => f.waterGlasses >= 2 || (f.drank === true && f.fluidsLow !== true),
+  'no-stool': (f) => f.stool === 'yes',
+};
+
+export function todayAlerts(today) {
+  const latest = new Map();
+  for (const u of today) {
+    for (const a of u.alerts) latest.set(a.code, { ...a, time: u.time, at: u.at });
+    for (const [code, a] of latest) {
+      const settle = SETTLED_BY[code];
+      if (settle && a.at < u.at && settle(u.fields, Date.parse(u.at) - Date.parse(a.at))) latest.delete(code);
+    }
+  }
+  for (const a of latest.values()) delete a.at;
+  if (latest.has('no-urine-8h')) latest.delete('no-urine-yet');
+  for (const a of evaluateDay(today)) {
+    if (a.code === 'urine-gap' && latest.has('no-urine-8h')) continue;
+    if (a.code === 'water-low-day') latest.delete('drank-little');
+    if (a.code === 'urine-gap') latest.delete('no-urine-yet');
+    latest.set(a.code, a);
+  }
+  return [...latest.values()].sort((a, b) => (a.level === b.level ? 0 : a.level === 'red' ? -1 : 1));
+}
+
+function spokenSummary(rows, alerts, head, lang) {
+  const parts = [head.main];
+  for (const r of rows) parts.push(`${r.label}: ${r.value}`);
+  for (const a of alerts) parts.push(`${(a.text[lang] || a.text.en).title}. ${(a.text[lang] || a.text.en).action}`);
+  return parts.join('. ').replace(/[✓✗○◷]/g, '').replace(/ · /g, ', ').replace(/\.\./g, '.');
+}
+
 export function buildState() {
   const today = store.today();
-  const latestAlerts = new Map();
-  for (const u of today) for (const a of u.alerts) latestAlerts.set(a.code, { ...a, time: u.time });
-  const alerts = [...latestAlerts.values()].sort((a, b) => (a.level === b.level ? 0 : a.level === 'red' ? -1 : 1));
+  const alerts = todayAlerts(today);
+  const schedule = medicineSchedule(PATIENT, today);
+  const latest = today.length ? today[today.length - 1] : null;
+  const summary = {};
+  const heads = {};
+  const spoken = {};
+  for (const l of LANGS) {
+    summary[l] = summarise(today, l, { medicines: medicineLine(schedule, l) });
+    heads[l] = headline(alerts, today, l);
+    spoken[l] = spokenSummary(summary[l], alerts, heads[l], l);
+  }
   return {
     patient: PATIENT,
+    langs: LANGS,
     ai: geminiStatus(),
     date: dateLabel(),
     updates: today.map((u) => ({
@@ -140,7 +192,15 @@ export function buildState() {
       lines: Object.fromEntries(LANGS.map((l) => [l, phrases(u.fields, l).join(', ')])),
     })),
     alerts,
-    summary: Object.fromEntries(LANGS.map((l) => [l, summarise(today, l)])),
+    headline: heads,
+    summary,
+    spoken,
+    schedule,
+    bridge: latest ? {
+      time: latest.time, lang: latest.lang, text: latest.text,
+      lines: Object.fromEntries(LANGS.map((l) => [l, phraseItems(latest.fields, l)])),
+    } : null,
+    trends: trends(store.all()),
     samples: SAMPLES,
     rules: describeRules(),
   };
@@ -155,7 +215,10 @@ async function api(req, res, url) {
     case 'GET /api/state':
       return json(res, 200, buildState());
     case 'GET /api/share':
-      return json(res, 200, { text: shareText({ patient: PATIENT, updates: store.today(), dateLabel: dateLabel() }) });
+    {
+      const today = store.today();
+      return json(res, 200, { text: shareText({ patient: PATIENT, updates: today, dateLabel: dateLabel(), alerts: todayAlerts(today) }) });
+    }
     case 'POST /api/parse': {
       const body = await readBody(req);
       const text = cleanText(body.text);
@@ -163,6 +226,22 @@ async function api(req, res, url) {
       const draft = body.draft ? sanitizeFields(body.draft) : null;
       const { fields, source, note } = await extract(text, draft, ip);
       return json(res, 200, { ...preview(fields, store.today()), source, note, lang: langOf(body.lang) });
+    }
+    case 'POST /api/transcribe': {
+      // Optional: a careful transcript of the recorded voice note (needs a key).
+      if (!geminiStatus().configured) return json(res, 200, { transcript: null, reason: 'no key' });
+      const body = await readBody(req, 1_600_000);
+      const mime = String(body.mime || '').split(';')[0].trim();
+      const audio = typeof body.audio === 'string' ? body.audio : '';
+      if (!AUDIO_TYPES.includes(mime) || audio.length < 2000 || !/^[A-Za-z0-9+/=]+$/.test(audio)) {
+        return json(res, 400, { error: 'Audio not usable.' });
+      }
+      if (!allowAI(ip)) return json(res, 200, { transcript: null, reason: 'AI limit reached for a minute' });
+      try {
+        return json(res, 200, { transcript: await transcribeWithGemini(audio, mime, langOf(body.lang)) });
+      } catch (err) {
+        return json(res, 200, { transcript: null, reason: err.message });
+      }
     }
     case 'POST /api/answer': {
       const body = await readBody(req);
@@ -180,6 +259,14 @@ async function api(req, res, url) {
       const source = ['gemini', 'rules', 'sample'].includes(body.source) ? body.source : 'rules';
       const update = await store.add({ text, lang: langOf(body.lang), fields, attendant: PATIENT.attendant, source });
       return json(res, 201, { update, state: buildState() });
+    }
+    case 'POST /api/ask': {
+      const body = await readBody(req);
+      const q = cleanText(body.q).slice(0, 300);
+      if (!q) return json(res, 400, { error: 'Ask a question.' });
+      const today = store.today();
+      const lang = LANGS.includes(body.lang) ? body.lang : 'en';
+      return json(res, 200, { answer: answerQuestion(q, { updates: today, alerts: todayAlerts(today), lang }) });
     }
     case 'POST /api/reset':
       await store.reset();

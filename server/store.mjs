@@ -4,7 +4,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { HISTORY, PATIENT } from './seed.mjs';
+import { HISTORY, PAST_DAYS, PATIENT } from './seed.mjs';
 import { parseUpdate } from './parser.mjs';
 import { evaluate } from './rules.mjs';
 
@@ -74,30 +74,50 @@ export class Store {
       .map((u) => ({ ...u, time: timeLabel(u.at) }));
   }
 
-  // Adds the demo history for today if today has no updates yet.
+  // Adds demo updates for today (if today has none yet) and a week of demo
+  // history (for days that have nothing), so the app never opens empty.
   async ensureToday() {
-    if (this.today().length) return;
     const now = Date.now();
-    // Use the real clock times only once the last of them has passed, so the
-    // demo entries always stay in order.
-    const useClock = HISTORY.every((h) => todayAt(h.clock).getTime() < now);
-    for (const h of HISTORY) {
-      const fields = parseUpdate(h.text);
+    const dayStart = todayAt('00:05').getTime();
+    const span = now - dayStart;
+    if (!this.today().length) {
+      // Real clock times when the last one passed recently; later in the day the
+      // demo keeps the same spacing but ends 2.5 hours ago, so a fresh demo
+      // never opens with an alert that only says "the demo is old".
+      const lastClock = Math.max(...HISTORY.map((h) => todayAt(h.clock).getTime()));
+      const useClock = HISTORY.every((h) => todayAt(h.clock).getTime() < now) && now - lastClock < 4 * 3600e3;
+      for (const h of HISTORY) {
+        // Real clock times once they have passed; otherwise hours before now,
+        // squeezed in after midnight very early in the day.
+        let at = useClock ? todayAt(h.clock).getTime() : now - h.hoursAgo * 3600e3;
+        if (!useClock && span < 7 * 3600e3) at = dayStart + span * (1 - h.hoursAgo / 7);
+        const fields = parseUpdate(h.text);
+        this.data.updates.push({
+          id: randomUUID(), at: new Date(at).toISOString(), attendant: PATIENT.attendant, lang: h.lang,
+          text: h.text, fields, alerts: evaluate(fields), source: 'demo',
+        });
+      }
+    }
+    for (const d of PAST_DAYS) {
+      const at = new Date(todayAt('12:30').getTime() - d.daysAgo * 24 * 3600e3);
+      if (this.data.updates.some((u) => dayKey(new Date(u.at)) === dayKey(at))) continue;
+      const fields = {
+        ...parseUpdate(''), food: 'full', waterGlasses: d.water, drank: true, medicines: 'given', urine: 'yes',
+        sugar: d.sugar, bpSys: d.bpSys, bpDia: d.bpDia,
+      };
       this.data.updates.push({
-        id: randomUUID(),
-        at: (useClock ? todayAt(h.clock) : new Date(now - h.hoursAgo * 3600e3)).toISOString(),
-        attendant: PATIENT.attendant,
-        lang: h.lang,
-        text: h.text,
-        fields,
-        alerts: evaluate(fields),
-        source: 'demo',
+        id: randomUUID(), at: at.toISOString(), attendant: PATIENT.attendant, lang: 'en',
+        text: '(demo history)', fields, alerts: evaluate(fields), source: 'demo',
       });
     }
     // Keep the file small: only the last 14 days.
     const cutoff = now - 14 * 24 * 3600e3;
     this.data.updates = this.data.updates.filter((u) => new Date(u.at).getTime() >= cutoff);
     await this.save();
+  }
+
+  all() {
+    return this.data.updates;
   }
 
   async add({ text, lang, fields, attendant, source }) {
