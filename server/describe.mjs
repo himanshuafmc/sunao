@@ -1,0 +1,227 @@
+// Turns care fields into short sentences in Hindi, Marathi and English:
+// the read-back she hears, the follow-up questions, the family summary.
+
+export const LANGS = ['hi', 'mr', 'en'];
+
+const PLACE = {
+  head: { en: 'head', hi: 'सिर', mr: 'डोके' },
+  stomach: { en: 'stomach', hi: 'पेट', mr: 'पोट' },
+  knee: { en: 'knee', hi: 'घुटना', mr: 'गुडघा' },
+  back: { en: 'back', hi: 'कमर', mr: 'कंबर' },
+  leg: { en: 'leg', hi: 'पैर', mr: 'पाय' },
+  arm: { en: 'arm', hi: 'हाथ', mr: 'हात' },
+};
+
+const T = {
+  food: {
+    full: { hi: 'पूरा खाना खाया', mr: 'पूर्ण जेवण केले', en: 'ate a full meal' },
+    half: { hi: 'आधा खाना खाया', mr: 'अर्धे जेवण केले', en: 'ate half the meal' },
+    little: { hi: 'थोड़ा सा खाया', mr: 'थोडेसे खाल्ले', en: 'ate only a little' },
+    none: { hi: 'खाना नहीं खाया', mr: 'काही खाल्ले नाही', en: 'did not eat' },
+    ate: { hi: 'खाना खाया', mr: 'जेवण केले', en: 'ate' },
+  },
+  glasses: { hi: '{n} गिलास पानी', mr: '{n} ग्लास पाणी', en: '{n} glasses of water' },
+  glass1: { hi: '1 गिलास पानी', mr: '1 ग्लास पाणी', en: '1 glass of water' },
+  drankYes: { hi: 'पानी पिया', mr: 'पाणी प्यायल्या', en: 'drank water' },
+  drankNo: { hi: 'पानी नहीं पिया', mr: 'पाणी प्यायल्या नाहीत', en: 'did not drink water' },
+  fluidsLow: { hi: 'पानी कम पिया', mr: 'पाणी कमी प्यायल्या', en: 'drank only a little' },
+  medsGiven: { hi: 'दवाई दी', mr: 'औषध दिले', en: 'medicines given' },
+  medsMissed: { hi: 'दवाई छूट गई', mr: 'औषध राहिले', en: 'a medicine was missed' },
+  urineYes: { hi: 'पेशाब हुआ', mr: 'लघवी झाली', en: 'passed urine' },
+  urineNo: { hi: 'पेशाब नहीं हुआ', mr: 'लघवी झाली नाही', en: 'no urine' },
+  urineHours: { hi: '{n} घंटे से पेशाब नहीं', mr: '{n} तास लघवी नाही', en: 'no urine for {n} hours' },
+  stoolYes: { hi: 'पॉटी हुई', mr: 'शी झाली', en: 'passed stool' },
+  stoolNo: { hi: 'पॉटी नहीं हुई', mr: 'शी झाली नाही', en: 'no stool' },
+  stoolDays: { hi: '{n} दिन से पॉटी नहीं', mr: '{n} दिवस शी नाही', en: 'no stool for {n} days' },
+  blackStool: { hi: 'काली पॉटी', mr: 'काळी शी', en: 'black stool' },
+  sleepGood: { hi: 'नींद अच्छी आई', mr: 'झोप चांगली लागली', en: 'slept well' },
+  sleepPoor: { hi: 'नींद ठीक नहीं आई', mr: 'झोप नीट लागली नाही', en: 'slept poorly' },
+  moodGood: { hi: 'मन अच्छा था', mr: 'मूड चांगला होता', en: 'in good spirits' },
+  moodLow: { hi: 'उदास थीं', mr: 'उदास होत्या', en: 'low mood' },
+  confusion: { hi: 'उलझन में थीं', mr: 'गोंधळलेल्या होत्या', en: 'confused' },
+  drowsy: { hi: 'बहुत सुस्त थीं', mr: 'खूप सुस्त होत्या', en: 'very drowsy' },
+  agitated: { hi: 'बेचैन थीं', mr: 'अस्वस्थ होत्या', en: 'restless' },
+  fall: { hi: 'गिर गईं', mr: 'पडल्या', en: 'had a fall' },
+  headInjury: { hi: 'सिर में चोट', mr: 'डोक्याला मार', en: 'head injury' },
+  cannotGetUp: { hi: 'उठ नहीं पा रहीं', mr: 'उठता येत नाही', en: 'cannot get up' },
+  skinRedness: { hi: 'त्वचा पर लाली', mr: 'त्वचेवर लालसरपणा', en: 'redness on the skin' },
+  wound: { hi: 'घाव', mr: 'जखम', en: 'a sore or wound' },
+  chestPain: { hi: 'छाती में दर्द', mr: 'छातीत दुखणे', en: 'chest pain' },
+  breathless: { hi: 'सांस में तकलीफ़', mr: 'श्वासाचा त्रास', en: 'difficulty breathing' },
+  vomiting: { hi: 'उल्टी हुई', mr: 'उलटी झाली', en: 'vomited' },
+  vomitBlood: { hi: 'उल्टी में खून', mr: 'उलटीत रक्त', en: 'blood in vomit' },
+  seizure: { hi: 'झटके आए', mr: 'झटके आले', en: 'had fits' },
+  fever: { hi: 'बुखार', mr: 'ताप', en: 'fever' },
+  pain: { hi: 'दर्द', mr: 'दुखणे', en: 'pain' },
+  noPain: { hi: 'दर्द नहीं', mr: 'दुखणे नाही', en: 'no pain' },
+  bp: { hi: 'बीपी {n}', mr: 'बीपी {n}', en: 'BP {n}' },
+  sugar: { hi: 'शुगर {n}', mr: 'साखर {n}', en: 'sugar {n}' },
+  temp: { hi: 'बुखार {n}°F', mr: 'ताप {n}°F', en: 'temperature {n}°F' },
+  spo2: { hi: 'ऑक्सीजन {n}%', mr: 'ऑक्सिजन {n}%', en: 'oxygen {n}%' },
+  pulse: { hi: 'धड़कन {n}', mr: 'नाडी {n}', en: 'pulse {n}' },
+  heard: { hi: 'मैंने सुना: ', mr: 'मी ऐकले: ', en: 'I heard: ' },
+  isRight: { hi: 'क्या यह सही है?', mr: 'हे बरोबर आहे का?', en: 'Is that right?' },
+  notUnderstood: {
+    hi: 'मुझे ठीक से समझ नहीं आया। कृपया खाना, पानी, दवाई या तबीयत के बारे में फिर से बोलिए।',
+    mr: 'मला नीट समजले नाही. कृपया जेवण, पाणी, औषध किंवा तब्येतीबद्दल पुन्हा सांगा.',
+    en: 'I did not catch that. Please say again how she ate, drank, her medicines or how she is.',
+  },
+};
+
+const STOP = { hi: '।', mr: '.', en: '.' };
+
+function t(entry, lang, n) {
+  const s = entry[lang] || entry.en;
+  return n === undefined ? s : s.replace('{n}', n);
+}
+
+export function phrases(f, lang = 'en') {
+  const out = [];
+  if (f.food && T.food[f.food]) out.push(t(T.food[f.food], lang));
+  if (f.waterGlasses) out.push(f.waterGlasses === 1 ? t(T.glass1, lang) : t(T.glasses, lang, f.waterGlasses));
+  else if (f.drank === false) out.push(t(T.drankNo, lang));
+  else if (f.fluidsLow === true) out.push(t(T.fluidsLow, lang));
+  else if (f.drank === true) out.push(t(T.drankYes, lang));
+  if (f.medicines === 'given') out.push(t(T.medsGiven, lang) + (f.medicineNote ? ` (${f.medicineNote})` : ''));
+  if (f.medicines === 'missed') out.push(t(T.medsMissed, lang) + (f.medicineNote ? ` (${f.medicineNote})` : ''));
+  if (f.noUrineHours) out.push(t(T.urineHours, lang, f.noUrineHours));
+  else if (f.urine === 'yes') out.push(t(T.urineYes, lang));
+  else if (f.urine === 'no') out.push(t(T.urineNo, lang));
+  if (f.noStoolDays) out.push(t(T.stoolDays, lang, f.noStoolDays));
+  else if (f.stool === 'yes') out.push(t(T.stoolYes, lang));
+  else if (f.stool === 'no') out.push(t(T.stoolNo, lang));
+  if (f.blackStool) out.push(t(T.blackStool, lang));
+  if (f.sleep === 'good') out.push(t(T.sleepGood, lang));
+  if (f.sleep === 'poor') out.push(t(T.sleepPoor, lang));
+  if (f.mood === 'good') out.push(t(T.moodGood, lang));
+  if (f.mood === 'low') out.push(t(T.moodLow, lang));
+  for (const k of ['confusion', 'drowsy', 'agitated', 'fall', 'headInjury', 'cannotGetUp', 'skinRedness', 'wound',
+    'chestPain', 'breathless', 'vomiting', 'vomitBlood', 'seizure']) {
+    if (f[k] === true) out.push(t(T[k], lang));
+  }
+  if (f.fever === true && f.tempF == null) out.push(t(T.fever, lang));
+  if (f.pain === true) out.push(t(T.pain, lang) + (f.painWhere && PLACE[f.painWhere] ? ` (${PLACE[f.painWhere][lang]})` : ''));
+  if (f.pain === false) out.push(t(T.noPain, lang));
+  if (f.bpSys) out.push(t(T.bp, lang, f.bpDia ? `${f.bpSys}/${f.bpDia}` : f.bpSys));
+  if (f.sugar) out.push(t(T.sugar, lang, f.sugar));
+  if (f.tempF) out.push(t(T.temp, lang, f.tempF));
+  if (f.spo2) out.push(t(T.spo2, lang, f.spo2));
+  if (f.pulse) out.push(t(T.pulse, lang, f.pulse));
+  return out;
+}
+
+export function readback(f, lang = 'hi') {
+  const list = phrases(f, lang);
+  if (!list.length) return t(T.notUnderstood, lang);
+  return `${t(T.heard, lang)}${list.join(', ')}${STOP[lang]} ${t(T.isRight, lang)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Follow-up questions: at most two, only for safety-critical gaps that have
+// not already been reported today.
+
+const QUESTIONS = [
+  {
+    key: 'urine',
+    missing: (f, today) => f.urine == null && f.noUrineHours == null && !today.some((u) => u.fields.urine === 'yes'),
+    text: { hi: 'क्या आज पेशाब हुआ?', mr: 'आज लघवी झाली का?', en: 'Has she passed urine today?' },
+    apply: (f, yes) => ({ ...f, urine: yes ? 'yes' : 'no' }),
+  },
+  {
+    key: 'medicines',
+    missing: (f, today) => f.medicines == null && !today.some((u) => u.fields.medicines === 'given'),
+    text: { hi: 'क्या आज की दवाई दी?', mr: 'आजचे औषध दिले का?', en: "Were today's medicines given?" },
+    apply: (f, yes) => ({ ...f, medicines: yes ? 'given' : 'missed' }),
+  },
+  {
+    key: 'water',
+    missing: (f, today) => f.drank == null && f.waterGlasses == null && f.fluidsLow == null
+      && !today.some((u) => u.fields.drank === true || u.fields.waterGlasses),
+    text: { hi: 'क्या पानी पिया?', mr: 'पाणी प्यायल्या का?', en: 'Did she drink water?' },
+    apply: (f, yes) => ({ ...f, drank: !!yes, fluidsLow: yes ? f.fluidsLow : true }),
+  },
+];
+
+export function followUps(f, todayUpdates = [], max = 2) {
+  return QUESTIONS.filter((q) => q.missing(f, todayUpdates)).slice(0, max)
+    .map((q) => ({ key: q.key, text: q.text }));
+}
+
+export function applyAnswer(f, key, answer) {
+  const q = QUESTIONS.find((x) => x.key === key);
+  if (!q || (answer !== 'yes' && answer !== 'no')) return f;
+  return q.apply(f, answer === 'yes');
+}
+
+// ---------------------------------------------------------------------------
+// Family summary for one day.
+
+const LABEL = {
+  food: { en: 'Food', hi: 'खाना', mr: 'जेवण' },
+  water: { en: 'Water', hi: 'पानी', mr: 'पाणी' },
+  medicines: { en: 'Medicines', hi: 'दवाई', mr: 'औषध' },
+  toilet: { en: 'Urine / stool', hi: 'पेशाब / पॉटी', mr: 'लघवी / शी' },
+  sleep: { en: 'Sleep & mood', hi: 'नींद और मन', mr: 'झोप आणि मूड' },
+  readings: { en: 'Readings', hi: 'जाँच', mr: 'तपासणी' },
+  notSaid: { en: 'not reported yet', hi: 'अभी तक नहीं बताया', mr: 'अजून सांगितले नाही' },
+  glassesTotal: { en: 'about {n} glasses so far', hi: 'अब तक लगभग {n} गिलास', mr: 'आतापर्यंत सुमारे {n} ग्लास' },
+  glassTotal1: { en: 'about 1 glass so far', hi: 'अब तक लगभग 1 गिलास', mr: 'आतापर्यंत सुमारे 1 ग्लास' },
+};
+
+export function summarise(updates, lang = 'en') {
+  const L = (k, n) => t(LABEL[k], lang, n);
+  const sorted = [...updates].sort((a, b) => a.at.localeCompare(b.at));
+  const pick = (fn) => sorted.map((u) => ({ u, v: fn(u.fields) })).filter((x) => x.v);
+
+  const food = pick((f) => (f.food ? t(T.food[f.food], lang) : null)).map((x) => `${x.u.time} ${x.v}`);
+  const glasses = sorted.reduce((s, u) => s + (u.fields.waterGlasses || 0), 0);
+  const lowDrink = sorted.some((u) => u.fields.fluidsLow === true || u.fields.drank === false);
+  const water = glasses ? (glasses === 1 ? L('glassTotal1') : L('glassesTotal', glasses)) + (lowDrink ? ` · ${t(T.fluidsLow, lang)}` : '')
+    : lowDrink ? t(T.fluidsLow, lang) : sorted.some((u) => u.fields.drank) ? t(T.drankYes, lang) : null;
+  const meds = pick((f) => (f.medicines === 'given' ? t(T.medsGiven, lang) + (f.medicineNote ? ` (${f.medicineNote})` : '')
+    : f.medicines === 'missed' ? t(T.medsMissed, lang) : null)).map((x) => `${x.u.time} ${x.v}`);
+  const lastOf = (fn) => { const hit = pick(fn); return hit.length ? hit[hit.length - 1] : null; };
+  const urine = lastOf((f) => (f.noUrineHours ? t(T.urineHours, lang, f.noUrineHours)
+    : f.urine === 'yes' ? t(T.urineYes, lang) : f.urine === 'no' ? t(T.urineNo, lang) : null));
+  const stool = lastOf((f) => (f.noStoolDays ? t(T.stoolDays, lang, f.noStoolDays)
+    : f.stool === 'yes' ? t(T.stoolYes, lang) : f.stool === 'no' ? t(T.stoolNo, lang) : null));
+  const sleep = lastOf((f) => (f.sleep === 'good' ? t(T.sleepGood, lang) : f.sleep === 'poor' ? t(T.sleepPoor, lang) : null));
+  const mood = lastOf((f) => (f.confusion ? t(T.confusion, lang) : f.agitated ? t(T.agitated, lang)
+    : f.mood === 'good' ? t(T.moodGood, lang) : f.mood === 'low' ? t(T.moodLow, lang) : null));
+  const readings = [];
+  const latest = (k, entry, fmt) => { const hit = lastOf((f) => f[k]); if (hit) readings.push(`${t(entry, lang, fmt(hit.u.fields))} (${hit.u.time})`); };
+  latest('bpSys', T.bp, (f) => (f.bpDia ? `${f.bpSys}/${f.bpDia}` : f.bpSys));
+  latest('sugar', T.sugar, (f) => f.sugar);
+  latest('tempF', T.temp, (f) => f.tempF);
+  latest('spo2', T.spo2, (f) => f.spo2);
+  latest('pulse', T.pulse, (f) => f.pulse);
+
+  const notSaid = L('notSaid');
+  return [
+    { key: 'food', label: L('food'), value: food.length ? food.join(' · ') : notSaid, ok: !!food.length },
+    { key: 'water', label: L('water'), value: water || notSaid, ok: !!water },
+    { key: 'medicines', label: L('medicines'), value: meds.length ? meds.join(' · ') : notSaid, ok: !!meds.length },
+    { key: 'toilet', label: L('toilet'), value: [urine && `${urine.v} (${urine.u.time})`, stool && `${stool.v} (${stool.u.time})`].filter(Boolean).join(' · ') || notSaid, ok: !!(urine || stool) },
+    { key: 'sleep', label: L('sleep'), value: [sleep && sleep.v, mood && mood.v].filter(Boolean).join(' · ') || notSaid, ok: !!(sleep || mood) },
+    { key: 'readings', label: L('readings'), value: readings.length ? readings.join(' · ') : notSaid, ok: !!readings.length },
+  ];
+}
+
+// Plain text for WhatsApp. English for the family, alerts first.
+export function shareText({ patient, updates, dateLabel }) {
+  const lines = [`Sunao · ${patient.name} · ${dateLabel}`];
+  const alerts = updates.flatMap((u) => u.alerts.map((a) => ({ ...a, time: u.time })));
+  const seen = new Set();
+  for (const a of alerts) {
+    if (seen.has(a.code)) continue;
+    seen.add(a.code);
+    lines.push(`${a.level === 'red' ? '🔴' : '🟠'} ${a.text.en.title} (${a.time}) — ${a.text.en.action}`);
+  }
+  if (!alerts.length) lines.push('✅ No warning signs reported today.');
+  lines.push('');
+  for (const row of summarise(updates, 'en')) lines.push(`• ${row.label}: ${row.value}`);
+  const by = [...new Set(updates.map((u) => u.attendant).filter(Boolean))].join(', ');
+  lines.push('');
+  lines.push(`${updates.length} update${updates.length === 1 ? '' : 's'} today${by ? ` from ${by}` : ''}, spoken in her own words.`);
+  return lines.join('\n');
+}
