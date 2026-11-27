@@ -6,130 +6,169 @@
   <title>Sunao · Her day, in her words</title>
   <meta name="description" content="A home-care attendant speaks the elder's care update in her own language. The family gets a clear summary with safety alerts.">
   <meta name="theme-color" content="#0f5c55">
-  <!-- The app is already in three languages; stop browsers from auto-translating it. -->
+  <!-- The app is already in several languages; stop browsers from auto-translating it. -->
   <meta name="google" content="notranslate">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="notranslate">
+  <!-- Icon set (line icons, drawn for Sunao) -->
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
+      <symbol id="i-food" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1 1-1.6 0-3M12 7.5c0-1 1-1.6 0-3M16 7.5c0-1 1-1.6 0-3"/></symbol>
+      <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
+      <symbol id="i-meds" viewBox="0 0 24 24"><path d="M10.5 3.5a4.95 4.95 0 0 1 7 7l-7 7a4.95 4.95 0 0 1-7-7z"/><path d="M7 7l7 7"/></symbol>
+      <symbol id="i-toilet" viewBox="0 0 24 24"><path d="M7 3h7v6H7z"/><path d="M4 9h15a7.5 7.5 0 0 1-15 0z"/><path d="M9 16v5h6v-5"/></symbol>
+      <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+      <symbol id="i-mood" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></symbol>
+      <symbol id="i-vitals" viewBox="0 0 24 24"><path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 11 8.8 11s8.8-5.6 8.8-11z"/><path d="M4 12h4l2-3 3 5 2-2h5"/></symbol>
+      <symbol id="i-skin" viewBox="0 0 24 24"><path d="M14.8 3.7a3.5 3.5 0 0 1 5 5L8.7 19.8a3.5 3.5 0 0 1-5-5z"/><path d="M11 11h.01M13 13h.01M13 11h.01M11 13h.01"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+      <symbol id="i-fall" viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="2"/><path d="M13 8l-4 4 3 3-2 6M9 12l-5 1M13 8l4 3h3"/></symbol>
+      <symbol id="i-breath" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></symbol>
+      <symbol id="i-pain" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+      <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3.5 20.5l1.4-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .9a5 5 0 0 1-2.3-2.3l.9-1-1-2z"/></symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+      <symbol id="i-family" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 8 0"/></symbol>
+      <symbol id="i-elder" viewBox="0 0 24 24"><circle cx="12" cy="10" r="4"/><circle cx="12" cy="4.3" r="1.7"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+      <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1.1M12 14h.01"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
+    </defs>
+  </svg>
+
   <header class="topbar">
     <div class="brand">
-      <img src="icon.svg" alt="" width="36" height="36">
+      <img src="icon.svg" alt="" width="34" height="34">
       <div>
         <h1>Sunao</h1>
         <p class="tagline">Her day, in her words</p>
       </div>
     </div>
     <div class="top-actions">
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" data-lang="hi">हिंदी</button>
-        <button type="button" data-lang="mr">मराठी</button>
-        <button type="button" data-lang="en">English</button>
-      </div>
-      <button type="button" id="voiceToggle" class="icon-btn" aria-pressed="true" title="Spoken replies on/off">🔊</button>
+      <div class="lang-switch" role="group" aria-label="Language" id="langSwitch"></div>
+      <button type="button" id="voiceToggle" class="icon-btn" aria-pressed="true" title="Spoken replies on/off">
+        <svg class="ic"><use href="#i-speaker"/></svg>
+      </button>
     </div>
   </header>
 
   <nav class="tabs" aria-label="Views">
-    <button type="button" class="tab active" data-view="carer" data-i18n="tabCarer"></button>
-    <button type="button" class="tab" data-view="family" data-i18n="tabFamily"></button>
+    <button type="button" class="tab active" data-view="carer"><span data-i18n="tabCarer"></span></button>
+    <button type="button" class="tab" data-view="family"><span data-i18n="tabFamily"></span></button>
   </nav>
 
   <main class="layout">
-    <!-- Attendant side -->
+    <!-- ============ Attendant side ============ -->
     <section class="panel carer" id="carerPanel" aria-labelledby="carerTitle">
       <h2 class="sr-only" id="carerTitle">Attendant</h2>
 
-      <div class="patient-card">
-        <div class="avatar" aria-hidden="true">👵</div>
-        <div>
+      <div class="patient-strip">
+        <div class="avatar" aria-hidden="true"><svg class="ic"><use href="#i-elder"/></svg></div>
+        <div class="patient-text">
           <div class="patient-name" id="patientName"></div>
           <div class="patient-about" id="patientAbout"></div>
-          <details class="meds">
-            <summary data-i18n="medicinesLabel"></summary>
-            <ul id="medList"></ul>
-          </details>
         </div>
+        <details class="meds">
+          <summary><svg class="ic sm"><use href="#i-meds"/></svg><span data-i18n="medicinesLabel"></span></summary>
+          <ul id="medList"></ul>
+        </details>
       </div>
+
+      <ol class="steps" id="steps" aria-label="Steps">
+        <li data-step="1"><span class="num">1</span><span data-i18n="step1"></span></li>
+        <li data-step="2"><span class="num">2</span><span data-i18n="step2"></span></li>
+        <li data-step="3"><span class="num">3</span><span data-i18n="step3"></span></li>
+      </ol>
 
       <div class="notice" id="notice" hidden></div>
 
-      <div class="mic-zone">
-        <button type="button" class="mic" id="micBtn" aria-describedby="micStatus">
-          <span class="mic-icon" aria-hidden="true">🎙️</span>
-          <span class="mic-label" id="micLabel"></span>
-        </button>
-        <p class="mic-status" id="micStatus" aria-live="polite"></p>
-        <p class="transcript" id="transcript" aria-live="polite" hidden></p>
+      <div class="convo" id="convo" aria-live="polite"></div>
+
+      <div class="dock">
+        <div class="mic-row">
+          <div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <button type="button" class="mic" id="micBtn" aria-describedby="micStatus">
+            <svg class="ic mic-ic"><use href="#i-mic"/></svg>
+            <span class="mic-label" id="micLabel"></span>
+          </button>
+          <div class="wave" id="wave2" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <p class="mic-status" id="micStatus"></p>
         <div class="alt-actions">
-          <button type="button" class="link-btn" id="sampleBtn" data-i18n="trySample"></button>
-          <button type="button" class="link-btn" id="typeBtn" data-i18n="typeInstead"></button>
+          <button type="button" class="chip-btn" id="sampleBtn"><svg class="ic sm"><use href="#i-play"/></svg><span data-i18n="trySample"></span></button>
+          <button type="button" class="chip-btn" id="typeBtn"><svg class="ic sm"><use href="#i-keyboard"/></svg><span data-i18n="typeInstead"></span></button>
+          <button type="button" class="chip-btn accent" id="summaryBtn"><svg class="ic sm"><use href="#i-speaker"/></svg><span data-i18n="summaryBtn"></span></button>
         </div>
         <form class="type-box" id="typeForm" hidden>
           <label for="typeInput" class="sr-only" data-i18n="typeInstead"></label>
-          <textarea id="typeInput" rows="3" maxlength="2000"></textarea>
-          <button type="submit" class="btn" data-i18n="useText"></button>
+          <textarea id="typeInput" rows="2" maxlength="2000"></textarea>
+          <button type="submit" class="btn primary"><svg class="ic sm"><use href="#i-send"/></svg><span data-i18n="useText"></span></button>
         </form>
       </div>
 
-      <!-- Follow-up question -->
-      <div class="card question" id="questionCard" hidden>
-        <div class="card-kicker" data-i18n="oneQuestion"></div>
-        <p class="question-text" id="questionText"></p>
-        <div class="row">
-          <button type="button" class="btn yes" id="yesBtn" data-i18n="yes"></button>
-          <button type="button" class="btn no" id="noBtn" data-i18n="no"></button>
-        </div>
-      </div>
-
-      <!-- Read-back and confirm -->
-      <div class="card draft" id="draftCard" hidden>
-        <div class="card-kicker" data-i18n="understood"></div>
-        <ul class="chips" id="draftItems"></ul>
-        <div class="draft-alerts" id="draftAlerts"></div>
-        <p class="readback" id="readbackText"></p>
-        <p class="source-note" id="sourceNote"></p>
-        <div class="row">
-          <button type="button" class="btn primary" id="confirmBtn" data-i18n="confirm"></button>
-          <button type="button" class="btn" id="correctBtn" data-i18n="correct"></button>
-        </div>
-        <button type="button" class="link-btn small" id="cancelBtn" data-i18n="cancel"></button>
-      </div>
-
-      <!-- After saving -->
-      <div class="card saved" id="savedCard" hidden>
-        <p class="saved-text" data-i18n="saved"></p>
-        <div id="savedAlerts"></div>
-      </div>
-
-      <div class="my-record">
-        <h3 id="myRecordTitle"></h3>
+      <details class="my-record" id="myRecord">
+        <summary id="myRecordTitle"></summary>
         <ol class="timeline" id="carerTimeline"></ol>
-      </div>
+      </details>
     </section>
 
-    <!-- Family side -->
+    <!-- ============ Family side ============ -->
     <section class="panel family" id="familyPanel" aria-labelledby="familyTitle">
       <div class="family-head">
         <div>
-          <div class="card-kicker" data-i18n="familyView" data-scope="family"></div>
+          <div class="kicker"><svg class="ic sm"><use href="#i-family"/></svg><span data-i18n="familyView" data-scope="family"></span></div>
           <h2 id="familyTitle"></h2>
         </div>
-        <div class="lang-switch small" role="group" aria-label="Family summary language">
-          <button type="button" data-flang="en">English</button>
-          <button type="button" data-flang="hi">हिंदी</button>
-          <button type="button" data-flang="mr">मराठी</button>
-        </div>
+        <div class="lang-switch small" role="group" aria-label="Family language" id="flangSwitch"></div>
       </div>
+
+      <div class="headline" id="headline"></div>
 
       <div id="familyAlerts"></div>
 
-      <h3 data-i18n="glance" data-scope="family"></h3>
+      <div class="bridge" id="bridge" hidden>
+        <div class="bridge-head"><span data-i18n="latestUpdate" data-scope="family"></span> · <span id="bridgeTime"></span></div>
+        <div class="bridge-body">
+          <div class="bridge-said">
+            <div class="bridge-label" id="bridgeSaidLabel"></div>
+            <p class="bridge-text" id="bridgeText"></p>
+          </div>
+          <svg class="ic bridge-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+          <div class="bridge-read">
+            <div class="bridge-label" id="bridgeReadLabel"></div>
+            <ul class="bridge-list" id="bridgeList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <h3><span data-i18n="glance" data-scope="family"></span></h3>
       <dl class="glance" id="glance"></dl>
 
+      <h3><svg class="ic sm"><use href="#i-chart"/></svg><span data-i18n="trendsTitle" data-scope="family"></span></h3>
+      <div class="trends" id="trends"></div>
+
+      <div class="ask">
+        <h3><svg class="ic sm"><use href="#i-ask"/></svg><span data-i18n="askTitle" data-scope="family"></span></h3>
+        <form class="ask-form" id="askForm">
+          <label for="askInput" class="sr-only" data-i18n="askTitle" data-scope="family"></label>
+          <input id="askInput" type="text" maxlength="300" autocomplete="off">
+          <button type="button" class="icon-btn dark" id="askMic" title="Ask by voice"><svg class="ic"><use href="#i-mic"/></svg></button>
+          <button type="submit" class="btn primary" data-i18n="askBtn" data-scope="family"></button>
+        </form>
+        <p class="ask-answer" id="askAnswer" hidden></p>
+      </div>
+
       <div class="row share-row">
-        <a class="btn whatsapp" id="shareBtn" href="#" target="_blank" rel="noopener" data-i18n="share" data-scope="family"></a>
+        <a class="btn whatsapp" id="shareBtn" href="#" target="_blank" rel="noopener"><svg class="ic sm"><use href="#i-whatsapp"/></svg><span data-i18n="share" data-scope="family"></span></a>
         <button type="button" class="btn" id="copyBtn" data-i18n="copy" data-scope="family"></button>
       </div>
 
