@@ -1,0 +1,15 @@
+{
+  "name": "sunao",
+  "version": "0.1.0",
+  "description": "Sunao: a home-care attendant speaks the day's care update in her own language; the family gets a clear English summary with safety alerts.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

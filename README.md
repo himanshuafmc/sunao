@@ -1,0 +1,127 @@
+# Sunao · her day, in her words
+
+**Sunao** lets a home-care attendant speak the day's care update for an elderly person in her own language: Hindi, Marathi, English, or a mix. Sunao turns it into a clear record, checks it against fixed safety rules, and gives the family a short English summary they can read in 20 seconds and share on WhatsApp.
+
+Built for the Scaler × Wispr Flow **India Runs on Voice** hackathon (Round 2, Healthcare access theme).
+
+> Prototype. All people and data in the app are fictional. Sunao keeps the care record and flags warning signs with fixed rules; it does **not** diagnose. In an emergency, call 108.
+
+## Run it
+
+```bash
+docker compose up
+```
+
+Open **http://localhost:3000** in **Chrome or Edge** (voice input uses the browser's speech recognition). Allow the microphone when asked.
+
+- No `.env` file and no API key are needed. The app starts, shows its main screen, and the whole flow works with the built-in parser.
+- No microphone? Use **▶ Try a sample update** or **⌨ Type instead**. The follow-up questions also have Yes/No buttons.
+- Without Docker: install Node.js 20 or newer and run `npm start`. There are no npm packages to install.
+
+### Environment variables (all optional)
+
+| Variable | Default | What it does |
+|---|---|---|
+| `GEMINI_API_KEY` | *(empty)* | If set, Gemini turns speech into the care record; if empty, unreachable or slow, the built-in parser is used and the app says so. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model name. |
+| `APP_TZ` | `Asia/Kolkata` | Time zone for "today" and the times shown. |
+| `PORT` | `3000` | Port inside the container. |
+| `DATA_DIR` | `/app/data` | Where the JSON data file is kept (a Docker volume). |
+
+Copy `.env.example` to `.env` to set them. Never commit a real key.
+
+## The core flow
+
+1. The attendant opens Sunao and taps the big **बोलिए / Speak** button.
+2. She speaks naturally, for example: *"अम्मा जी ने नाश्ते में आधा पराठा खाया, दो गिलास पानी पिया, बीपी की गोली दी, शुगर 240 आया, पीठ पर लाली है, आज थोड़ी उलझन में हैं।"*
+3. Sunao fills the care record. If something safety-critical is missing (urine, medicines, water), it asks **at most two** spoken yes/no questions, for example *"क्या आज पेशाब हुआ?"*
+4. Sunao **reads the record back aloud** in her language. She says *"हाँ"* to save, or corrects it by voice (*"आधा नहीं, पूरा खाया"*). Only the corrected item changes.
+5. The update is saved. Fixed rules raise **red** (call now) or **amber** (tell the family today) alerts, with simple next steps and a call button.
+6. The **family view** shows alerts first, "today at a glance" (food, water, medicines, urine/stool, sleep and mood, readings), the timeline, her original words, and a **Share on WhatsApp** button.
+
+On a wide screen both views sit side by side; on a phone they are two tabs.
+
+## Safety rules
+
+The AI (when used) only turns speech into fields. **These fixed rules decide every alert.** Alerts say whom to call and what to do; they never name a disease. The thresholds are deliberately cautious.
+
+| Level | When | What Sunao tells her |
+|---|---|---|
+| 🔴 Call now | A fall with a head injury, or she cannot get up | Do not lift her alone. Call 108 and the family now. |
+| 🔴 Call now | Chest pain | Call 108 now. Keep her sitting up and calm. |
+| 🔴 Call now | Difficulty breathing | Sit her upright. Call the doctor or 108 now. |
+| 🔴 Call now | Very drowsy, hard to wake or not responding | Call 108 and the family now. Check her sugar if you can. |
+| 🔴 Call now | New confusion or not recognising people | Call the family and the doctor now. Check her sugar if you can. |
+| 🔴 Call now | Sugar below 70 mg/dL | If she can swallow, give sugar or juice now. Call the family and the doctor. |
+| 🔴 Call now | Sugar above 300 mg/dL | Call the doctor now. Give water if she can drink. |
+| 🔴 Call now | Oxygen (SpO2) below 92% | Sit her upright. Call the doctor or 108 now. |
+| 🔴 Call now | Systolic BP above 180 | Let her rest 10 minutes and check again. If still high, call the doctor now. |
+| 🔴 Call now | Systolic BP below 90 | Lay her flat and raise her legs. Call the doctor now. |
+| 🔴 Call now | Pulse below 50 or above 120 | Call the doctor now. |
+| 🔴 Call now | Blood in vomit | Call 108 now. |
+| 🔴 Call now | Black stool | Call the doctor today. Do not wait. |
+| 🔴 Call now | No urine for 8 hours or more | Offer water if she can drink. Call the doctor now. |
+| 🔴 Call now | Fits or seizure | Turn her on her side. Put nothing in her mouth. Call 108 now. |
+| 🔴 Call now | Temperature 103°F or above | Call the doctor now. Sponge her with lukewarm water. |
+| 🟠 Tell family today | A fall without head injury | Check for pain or swelling. Tell the family today. |
+| 🟠 Tell family today | Ate little or nothing | Offer small, soft meals. Tell the family today. |
+| 🟠 Tell family today | Drank little or nothing | Offer a few sips every hour. Tell the family today. |
+| 🟠 Tell family today | Temperature 100–102.9°F, or fever without a reading | Sponge with lukewarm water and give fluids. Tell the family today; call the doctor if it stays. |
+| 🟠 Tell family today | Redness on the back or hips, or a sore | Change her position every 2 hours. Keep the area clean and dry. Tell the family today. |
+| 🟠 Tell family today | A medicine was missed | Do not give a double dose. Ask the family or the doctor what to do. |
+| 🟠 Tell family today | No stool for 3 days or more | Give water and fibre. Tell the family today. |
+| 🟠 Tell family today | Did not sleep well | Tell the family today. |
+| 🟠 Tell family today | Vomiting | Give small sips of water. Tell the family today; call the doctor if it happens again. |
+| 🟠 Tell family today | No urine passed yet | Offer water. If there is no urine for 8 hours, call the doctor. |
+| 🟠 Tell family today | Restless or upset | Keep the room calm. Tell the family today. |
+| 🟠 Tell family today | Pain | Tell the family today. Do not give a new painkiller without asking the doctor. |
+
+## Design choices
+
+- **Voice first, buttons second.** Every step can be done by speaking; every step also has a button, so the app still works in a noisy room or without a microphone.
+- **Read-back before saving.** Numbers and medicine names are where speech recognition fails, so nothing is saved until she hears it back and agrees.
+- **Never silent.** Microphone blocked, no speech heard, no internet for speech recognition, server slow: each has its own visible message. AI calls time out after 8 seconds and fall back to the built-in parser with a visible note.
+- **The attendant is the user, not the one being watched.** No location tracking, no photos, no attendance or scoring. Her name is on her reports, and "her updates today" is her own record of good care.
+- **No real patient data.** The demo patient, family and attendant are fictional. A real deployment would need consent from the elder and family, encryption at rest, and access control.
+
+## How it is built
+
+| Part | Files |
+|---|---|
+| Web app (no framework) | `public/index.html`, `public/app.js`, `public/i18n.js`, `public/styles.css` |
+| Rule-based speech parser (Hindi, Marathi, English, mixed; Devanagari and Roman script) | `server/parser.mjs` |
+| Optional Gemini extraction with timeout and fallback | `server/gemini.mjs` |
+| Safety rules | `server/rules.mjs` |
+| Read-back, follow-up questions, family summary, share text | `server/describe.mjs` |
+| API and static server (plain Node.js `http`) | `server/server.mjs` |
+| JSON file store, demo data | `server/store.mjs`, `server/seed.mjs` |
+| Tests | `test/*.test.mjs` (run `npm test`) |
+
+API: `GET /api/state`, `POST /api/parse`, `POST /api/answer`, `POST /api/updates`, `GET /api/share`, `POST /api/reset`, `GET /api/health`.
+
+### What it depends on
+
+| Dependency | Used for | If it gets costly or stops working |
+|---|---|---|
+| Browser speech recognition (Web Speech API in Chrome/Edge) | Speech to text, free | Typing and sample updates still work; a server-side speech model (for example Gemini, Sarvam or Bhashini) can be added. |
+| Browser speech synthesis | Reading back and asking questions aloud | All text is also on screen; voice can be turned off. |
+| Google Gemini API (optional) | Better understanding of free speech | The built-in parser is always there and is the default. |
+| Node.js 22, Docker | Running the app | Nothing else is needed. |
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests cover the parser in Hindi, Marathi, Hinglish and English, every alert threshold, and the API (including that it runs with no key).
+
+## Known limits
+
+- Speech recognition quality depends on the browser and the network; rural dialects are harder than standard Hindi or Marathi.
+- The built-in parser understands common phrases only; Gemini handles free speech better.
+- One demo patient, no logins, no real SMS/WhatsApp sending (the share button opens WhatsApp with the text ready).
+
+## Licence
+
+MIT

@@ -1,0 +1,18 @@
+# Start with:  docker compose up
+# Then open:   http://localhost:3000   (use Chrome or Edge for voice input)
+# No .env file or API key is needed. See .env.example for the optional AI key.
+services:
+  sunao:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      APP_TZ: ${APP_TZ:-Asia/Kolkata}
+    volumes:
+      - sunao-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  sunao-data:
