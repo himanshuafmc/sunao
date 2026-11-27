@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="hi">
+<html lang="hi" translate="no">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sunao · Her day, in her words</title>
   <meta name="description" content="A home-care attendant speaks the elder's care update in her own language. The family gets a clear summary with safety alerts.">
   <meta name="theme-color" content="#0f5c55">
+  <!-- The app is already in three languages; stop browsers from auto-translating it. -->
+  <meta name="google" content="notranslate">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="notranslate">
   <header class="topbar">
     <div class="brand">
       <img src="icon.svg" alt="" width="36" height="36">
@@ -115,9 +117,9 @@
           <h2 id="familyTitle"></h2>
         </div>
         <div class="lang-switch small" role="group" aria-label="Family summary language">
-          <button type="button" data-flang="en">EN</button>
-          <button type="button" data-flang="hi">हिं</button>
-          <button type="button" data-flang="mr">मरा</button>
+          <button type="button" data-flang="en">English</button>
+          <button type="button" data-flang="hi">हिंदी</button>
+          <button type="button" data-flang="mr">मराठी</button>
         </div>
       </div>
 
