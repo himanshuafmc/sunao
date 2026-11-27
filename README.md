@@ -1,8 +1,8 @@
 # Sunao · her day, in her words
 
-**Sunao** lets a home-care attendant speak the day's care update for an elderly person in her own language: Hindi, Marathi, English, or a mix. Sunao turns it into a clear record, checks it against fixed safety rules, and gives the family a short English summary they can read in 20 seconds and share on WhatsApp.
+**Sunao** lets a home-care attendant speak the day's care update for an elderly person in her own language: Hindi, Marathi, Bengali, English, or a mix. Sunao turns it into a clear record, checks it against fixed safety rules, and gives the family a short summary, in the language they choose, that they can read in 20 seconds and share on WhatsApp.
 
-Built for the Scaler × Wispr Flow **India Runs on Voice** hackathon (Round 2, Healthcare access theme).
+Built for the Scaler × Wispr Flow **India Runs on Voice** hackathon (Round 2, Healthcare access theme). The requirements and most prompts for this build were dictated with **Wispr Flow**.
 
 > Prototype. All people and data in the app are fictional. Sunao keeps the care record and flags warning signs with fixed rules; it does **not** diagnose. In an emergency, call 108.
 
@@ -15,14 +15,15 @@ docker compose up
 Open **http://localhost:3000** in **Chrome or Edge** (voice input uses the browser's speech recognition). Allow the microphone when asked.
 
 - No `.env` file and no API key are needed. The app starts, shows its main screen, and the whole flow works with the built-in parser.
-- No microphone? Use **▶ Try a sample update** or **⌨ Type instead**. The follow-up questions also have Yes/No buttons.
+- No microphone? Use **▶ Sample** or **⌨ Type**. The follow-up questions also have Yes/No buttons.
+- Keyboard: the space bar works as the big microphone button.
 - Without Docker: install Node.js 20 or newer and run `npm start`. There are no npm packages to install.
 
 ### Environment variables (all optional)
 
 | Variable | Default | What it does |
 |---|---|---|
-| `GEMINI_API_KEY` | *(empty)* | If set, Gemini turns speech into the care record; if empty, unreachable or slow, the built-in parser is used and the app says so. |
+| `GEMINI_API_KEY` | *(empty)* | If set, Gemini writes a careful transcript of the recorded voice note (desktop Chrome/Edge) and turns the words into the care record. If empty, unreachable or slow, the browser's own transcript and the built-in parser are used, and the app says so. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model name. |
 | `APP_TZ` | `Asia/Kolkata` | Time zone for "today" and the times shown. |
 | `PORT` | `3000` | Port inside the container. |
@@ -32,14 +33,24 @@ Copy `.env.example` to `.env` to set them. Never commit a real key.
 
 ## The core flow
 
-1. The attendant opens Sunao and taps the big **बोलिए / Speak** button.
-2. She speaks naturally, for example: *"अम्मा जी ने नाश्ते में आधा पराठा खाया, दो गिलास पानी पिया, बीपी की गोली दी, शुगर 240 आया, पीठ पर लाली है, आज थोड़ी उलझन में हैं।"*
-3. Sunao fills the care record. If something safety-critical is missing (urine, medicines, water), it asks **at most two** spoken yes/no questions, for example *"क्या आज पेशाब हुआ?"*
-4. Sunao **reads the record back aloud** in her language. She says *"हाँ"* to save, or corrects it by voice (*"आधा नहीं, पूरा खाया"*). Only the corrected item changes.
-5. The update is saved. Fixed rules raise **red** (call now) or **amber** (tell the family today) alerts, with simple next steps and a call button.
-6. The **family view** shows alerts first, "today at a glance" (food, water, medicines, urine/stool, sleep and mood, readings), the timeline, her original words, and a **Share on WhatsApp** button.
+1. The attendant opens Sunao, picks her language (हिंदी, मराठी, বাংলা, English) and taps the big **बोलिए / Speak** button.
+2. She speaks naturally, for example: *"अम्मा जी ने नाश्ते में आधा पराठा खाया, दो गिलास पानी पिया, बीपी की गोली दी, शुगर दो सौ चालीस आया, पीठ पर लाली है।"* Her words appear live in a chat bubble. Spoken numbers ("दो सौ चालीस", "one sixty by ninety", "দুশো চল্লিশ") become readings.
+3. Sunao fills the care record. If something safety-critical is missing and was not reported recently (urine, medicines, water), it asks **at most two** spoken questions, for example *"क्या आज पेशाब हुआ?"*. She can answer "हाँ / नहीं" or say more ("दोपहर में दो बार गई").
+4. Sunao **reads the record back aloud** with an icon for each item. She says *"हाँ"* to save, or corrects it by voice (*"आधा नहीं, पूरा खाया"*). Only the corrected item changes. The microphone button always does what the screen is asking for: speak, answer, or confirm.
+5. The update is saved. Fixed rules raise **red** (call now) or **amber** (tell the family today) alerts, with simple next steps, a **108** button and a one-tap **WhatsApp alert** to the family.
+6. **Summary sunao**: one tap (or saying "सारांश" / "summary") reads the whole day aloud, for the next shift.
 
-On a wide screen both views sit side by side; on a phone they are two tabs.
+### What the family sees
+
+- A one-line **headline**: "All fine so far today" or "1 thing needs attention now".
+- **Alerts first**, with time, next step, call and WhatsApp buttons. Whole-day checks run too: hours since urine was last recorded, and how much water by the evening. A later update settles an alert it answers (urine passed after "no urine yet"); events such as a fall stay for the day.
+- **She said → you read**: her exact words in her language, next to the record in the family's language.
+- **Today at a glance**: food, water, medicines by dose (✓ given, ✗ missed, ○ not reported yet), urine/stool, sleep and mood, readings.
+- **Last 7 days**: sugar, BP and water.
+- **Ask Sunao**: type or speak a question ("Did she eat lunch?", "पानी कितना पिया?") and hear the answer.
+- The timeline with her original words, and **Share on WhatsApp**.
+
+On a wide screen both views sit side by side and fit a 1366×768 laptop; on a phone they are two tabs.
 
 ## Safety rules
 
@@ -80,7 +91,8 @@ The AI (when used) only turns speech into fields. **These fixed rules decide eve
 
 - **Voice first, buttons second.** Every step can be done by speaking; every step also has a button, so the app still works in a noisy room or without a microphone.
 - **Read-back before saving.** Numbers and medicine names are where speech recognition fails, so nothing is saved until she hears it back and agrees.
-- **Never silent.** Microphone blocked, no speech heard, no internet for speech recognition, server slow: each has its own visible message. AI calls time out after 8 seconds and fall back to the built-in parser with a visible note.
+- **Never silent.** Microphone blocked, no speech heard, no internet for speech recognition, server slow: each has its own visible message. AI calls time out (8 s for understanding, 12 s for transcription) and fall back with a visible note.
+- **Her language, their language.** The attendant works in Hindi, Marathi, Bengali or English; the family reads in any of the four, chosen separately.
 - **The attendant is the user, not the one being watched.** No location tracking, no photos, no attendance or scoring. Her name is on her reports, and "her updates today" is her own record of good care.
 - **No real patient data.** The demo patient, family and attendant are fictional. A real deployment would need consent from the elder and family, encryption at rest, and access control.
 
@@ -88,25 +100,27 @@ The AI (when used) only turns speech into fields. **These fixed rules decide eve
 
 | Part | Files |
 |---|---|
-| Web app (no framework) | `public/index.html`, `public/app.js`, `public/i18n.js`, `public/styles.css` |
-| Rule-based speech parser (Hindi, Marathi, English, mixed; Devanagari and Roman script) | `server/parser.mjs` |
-| Optional Gemini extraction with timeout and fallback | `server/gemini.mjs` |
-| Safety rules | `server/rules.mjs` |
+| Web app (no framework): chat-style flow, icons, trends | `public/index.html`, `public/app.js`, `public/i18n.js`, `public/styles.css` |
+| Rule-based speech parser (Hindi, Marathi, Bengali, English, mixed; Devanagari, Bengali and Roman script) | `server/parser.mjs` |
+| Spoken numbers to digits in all four languages | `server/numbers.mjs` |
+| Optional Gemini transcription and extraction, with timeouts and fallback | `server/gemini.mjs` |
+| Safety rules (per update) | `server/rules.mjs` |
+| Whole-day checks, medicine doses, headline, 7-day trends, family questions | `server/day.mjs` |
 | Read-back, follow-up questions, family summary, share text | `server/describe.mjs` |
 | API and static server (plain Node.js `http`) | `server/server.mjs` |
 | JSON file store, demo data | `server/store.mjs`, `server/seed.mjs` |
 | Tests | `test/*.test.mjs` (run `npm test`) |
 
-API: `GET /api/state`, `POST /api/parse`, `POST /api/answer`, `POST /api/updates`, `GET /api/share`, `POST /api/reset`, `GET /api/health`.
+API: `GET /api/state`, `POST /api/parse`, `POST /api/answer`, `POST /api/updates`, `POST /api/ask`, `POST /api/transcribe` (only with a key), `GET /api/share`, `POST /api/reset`, `GET /api/health`.
 
 ### What it depends on
 
 | Dependency | Used for | If it gets costly or stops working |
 |---|---|---|
-| Browser speech recognition (Web Speech API in Chrome/Edge) | Speech to text, free | Typing and sample updates still work; a server-side speech model (for example Gemini, Sarvam or Bhashini) can be added. |
-| Browser speech synthesis | Reading back and asking questions aloud | All text is also on screen; voice can be turned off. |
-| Google Gemini API (optional) | Better understanding of free speech | The built-in parser is always there and is the default. |
-| Node.js 22, Docker | Running the app | Nothing else is needed. |
+| Browser speech recognition (Web Speech API in Chrome/Edge) | Live speech to text, free | Typing and sample updates still work; Gemini transcription (below) or another speech model (Sarvam, Bhashini) can take over. |
+| Browser speech synthesis | Reading back, questions and the day summary aloud | All text is also on screen; voice can be turned off. |
+| Google Gemini API (optional, `gemini-3.5-flash-lite` by default) | Careful transcript of the voice note; understanding free speech | Limited to 20 calls a minute from one address. The browser transcript and the built-in parser are always there and are the default. |
+| Node.js 22, Docker | Running the app | Nothing else is needed: no npm packages. |
 
 ## Tests
 
@@ -114,12 +128,13 @@ API: `GET /api/state`, `POST /api/parse`, `POST /api/answer`, `POST /api/updates
 npm test
 ```
 
-The tests cover the parser in Hindi, Marathi, Hinglish and English, every alert threshold, and the API (including that it runs with no key).
+44 tests cover the parser in Hindi, Marathi, Bengali, Hinglish and English, spoken numbers, every alert threshold, whole-day checks and settled alerts, medicine doses, family questions, and the API (including that it runs with no key).
 
 ## Known limits
 
 - Speech recognition quality depends on the browser and the network; rural dialects are harder than standard Hindi or Marathi.
-- The built-in parser understands common phrases only; Gemini handles free speech better.
+- The built-in parser understands common phrases only; Gemini handles free speech better. Bengali has the smallest vocabulary of the four.
+- Gemini transcription needs a key and runs on desktop Chrome/Edge; on Android phones the browser's own recogniser is used.
 - One demo patient, no logins, no real SMS/WhatsApp sending (the share button opens WhatsApp with the text ready).
 
 ## Licence
