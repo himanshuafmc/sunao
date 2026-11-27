@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sunao · Her day, in her words</title>
+  <meta name="description" content="A home-care attendant speaks the elder's care update in her own language. The family gets a clear summary with safety alerts.">
+  <meta name="theme-color" content="#0f5c55">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="36" height="36">
+      <div>
+        <h1>Sunao</h1>
+        <p class="tagline">Her day, in her words</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="hi">हिंदी</button>
+        <button type="button" data-lang="mr">मराठी</button>
+        <button type="button" data-lang="en">English</button>
+      </div>
+      <button type="button" id="voiceToggle" class="icon-btn" aria-pressed="true" title="Spoken replies on/off">🔊</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <button type="button" class="tab active" data-view="carer" data-i18n="tabCarer"></button>
+    <button type="button" class="tab" data-view="family" data-i18n="tabFamily"></button>
+  </nav>
+
+  <main class="layout">
+    <!-- Attendant side -->
+    <section class="panel carer" id="carerPanel" aria-labelledby="carerTitle">
+      <h2 class="sr-only" id="carerTitle">Attendant</h2>
+
+      <div class="patient-card">
+        <div class="avatar" aria-hidden="true">👵</div>
+        <div>
+          <div class="patient-name" id="patientName"></div>
+          <div class="patient-about" id="patientAbout"></div>
+          <details class="meds">
+            <summary data-i18n="medicinesLabel"></summary>
+            <ul id="medList"></ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="notice" id="notice" hidden></div>
+
+      <div class="mic-zone">
+        <button type="button" class="mic" id="micBtn" aria-describedby="micStatus">
+          <span class="mic-icon" aria-hidden="true">🎙️</span>
+          <span class="mic-label" id="micLabel"></span>
+        </button>
+        <p class="mic-status" id="micStatus" aria-live="polite"></p>
+        <p class="transcript" id="transcript" aria-live="polite" hidden></p>
+        <div class="alt-actions">
+          <button type="button" class="link-btn" id="sampleBtn" data-i18n="trySample"></button>
+          <button type="button" class="link-btn" id="typeBtn" data-i18n="typeInstead"></button>
+        </div>
+        <form class="type-box" id="typeForm" hidden>
+          <label for="typeInput" class="sr-only" data-i18n="typeInstead"></label>
+          <textarea id="typeInput" rows="3" maxlength="2000"></textarea>
+          <button type="submit" class="btn" data-i18n="useText"></button>
+        </form>
+      </div>
+
+      <!-- Follow-up question -->
+      <div class="card question" id="questionCard" hidden>
+        <div class="card-kicker" data-i18n="oneQuestion"></div>
+        <p class="question-text" id="questionText"></p>
+        <div class="row">
+          <button type="button" class="btn yes" id="yesBtn" data-i18n="yes"></button>
+          <button type="button" class="btn no" id="noBtn" data-i18n="no"></button>
+        </div>
+      </div>
+
+      <!-- Read-back and confirm -->
+      <div class="card draft" id="draftCard" hidden>
+        <div class="card-kicker" data-i18n="understood"></div>
+        <ul class="chips" id="draftItems"></ul>
+        <div class="draft-alerts" id="draftAlerts"></div>
+        <p class="readback" id="readbackText"></p>
+        <p class="source-note" id="sourceNote"></p>
+        <div class="row">
+          <button type="button" class="btn primary" id="confirmBtn" data-i18n="confirm"></button>
+          <button type="button" class="btn" id="correctBtn" data-i18n="correct"></button>
+        </div>
+        <button type="button" class="link-btn small" id="cancelBtn" data-i18n="cancel"></button>
+      </div>
+
+      <!-- After saving -->
+      <div class="card saved" id="savedCard" hidden>
+        <p class="saved-text" data-i18n="saved"></p>
+        <div id="savedAlerts"></div>
+      </div>
+
+      <div class="my-record">
+        <h3 id="myRecordTitle"></h3>
+        <ol class="timeline" id="carerTimeline"></ol>
+      </div>
+    </section>
+
+    <!-- Family side -->
+    <section class="panel family" id="familyPanel" aria-labelledby="familyTitle">
+      <div class="family-head">
+        <div>
+          <div class="card-kicker" data-i18n="familyView" data-scope="family"></div>
+          <h2 id="familyTitle"></h2>
+        </div>
+        <div class="lang-switch small" role="group" aria-label="Family summary language">
+          <button type="button" data-flang="en">EN</button>
+          <button type="button" data-flang="hi">हिं</button>
+          <button type="button" data-flang="mr">मरा</button>
+        </div>
+      </div>
+
+      <div id="familyAlerts"></div>
+
+      <h3 data-i18n="glance" data-scope="family"></h3>
+      <dl class="glance" id="glance"></dl>
+
+      <div class="row share-row">
+        <a class="btn whatsapp" id="shareBtn" href="#" target="_blank" rel="noopener" data-i18n="share" data-scope="family"></a>
+        <button type="button" class="btn" id="copyBtn" data-i18n="copy" data-scope="family"></button>
+      </div>
+
+      <h3 data-i18n="timeline" data-scope="family"></h3>
+      <ol class="timeline" id="familyTimeline"></ol>
+
+      <details class="rules">
+        <summary data-i18n="rulesTitle" data-scope="family"></summary>
+        <p class="muted" data-i18n="rulesNote" data-scope="family"></p>
+        <ul id="rulesList"></ul>
+      </details>
+
+      <footer class="foot">
+        <span class="ai-chip" id="aiChip"></span>
+        <button type="button" class="link-btn small" id="resetBtn" data-i18n="reset" data-scope="family"></button>
+      </footer>
+    </section>
+  </main>
+
+  <p class="disclaimer" data-i18n="disclaimer"></p>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

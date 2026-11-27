@@ -1,0 +1,9 @@
+{
+  "name": "Sunao — her day, in her words",
+  "short_name": "Sunao",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f3ec",
+  "theme_color": "#0f5c55",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
