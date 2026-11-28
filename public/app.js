@@ -274,11 +274,43 @@ function pickVoice(lang) {
     || (lang === 'en' ? voices.find((v) => norm(v).startsWith('en')) : null);
 }
 
+// Many computers have no Bengali voice (Chrome on Windows has none). Bengali
+// and Devanagari letters line up one to one, so the text is rewritten in
+// Devanagari and read by the Hindi voice: it sounds like Bengali spoken with
+// a Hindi accent, which a Bengali listener follows, instead of silence.
+function bnToDeva(text) {
+  const s = String(text).replace(/\u09DF/g, '\u09AF\u09BC').replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC');
+  let out = '';
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    if (c < 0x0981 || c > 0x09FF) { out += s[i]; continue; }
+    if (c === 0x09AF) { // য: "j" on its own, "y" as য় or after ্
+      if (s.charCodeAt(i + 1) === 0x09BC) { out += 'य'; i += 1; } else out += s.charCodeAt(i - 1) === 0x09CD ? 'य' : 'ज';
+    } else if (c === 0x09CE) out += 'त्';
+    else if (c === 0x09F0) out += 'र';
+    else if (c === 0x09F1) out += 'व';
+    else if (c === 0x09D7 || c > 0x09EF) out += '';
+    else out += String.fromCharCode(c - 0x80);
+  }
+  return out;
+}
+
+let bnNoted = false;
+function voiceFor(lang, text) {
+  const v = pickVoice(lang);
+  if (v || lang !== 'bn') return { v, text };
+  const hi = pickVoice('hi');
+  if (!hi) return { v: null, text };
+  if (!bnNoted) { bnNoted = true; toast(t('bnVoiceNote', 'bn'), 6000); }
+  return { v: hi, text: bnToDeva(text) };
+}
+
 function speak(text, lang = state.lang) {
   return new Promise((resolve) => {
     if (!state.voice || !('speechSynthesis' in window) || !text) { resolve(); return; }
-    const u = new SpeechSynthesisUtterance(text.replace(/[✓✗○◷·]/g, ' '));
-    const v = pickVoice(lang);
+    const chosen = voiceFor(lang, text.replace(/[✓✗○◷·]/g, ' '));
+    const u = new SpeechSynthesisUtterance(chosen.text);
+    const v = chosen.v;
     if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = LOCALE[lang]; }
     u.rate = lang === 'en' ? 1 : 0.95;
     let finished = false;
@@ -342,12 +374,12 @@ function setStep(n) {
 }
 
 let toastTimer;
-function toast(text) {
+function toast(text, ms = 2600) {
   const n = $('toast');
   n.textContent = text;
   show(n);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => hide(n), 2600);
+  toastTimer = setTimeout(() => hide(n), ms);
 }
 
 function showNotice(key) {
@@ -672,7 +704,7 @@ function waitConfirm(card, my, spoken) {
 }
 
 async function confirmLoop(preview, my) {
-  for (let round = 0; round < 4; round += 1) {
+  for (;;) { // until she saves or cancels
     const card = renderCard(preview);
     setStep(2);
     setStatus(null);
@@ -703,9 +735,19 @@ async function confirmLoop(preview, my) {
     if (!text) { setStatus('tapToConfirm'); continue; }
     const dots = typing();
     setStatus('understanding');
-    preview = await api('/api/parse', { text, lang: L(), draft: state.flow.fields });
+    const before = JSON.stringify(state.flow.fields);
+    const next = await api('/api/parse', { text, lang: L(), draft: state.flow.fields });
     dots.remove();
     if (my !== session) return;
+    if (JSON.stringify(next.fields) === before) {
+      // Nothing changed ("save it" in words Sunao did not know): keep the
+      // record and its words as they were, and say how to save.
+      sunaoSays(tt('noChange'));
+      await speak(tt('noChange'));
+      if (my !== session) return;
+      continue;
+    }
+    preview = next;
     state.flow.fields = preview.fields;
     state.flow.text = `${state.flow.text} — ${text}`;
     if (preview.source === 'gemini' && state.flow.source !== 'sample') state.flow.source = 'gemini';

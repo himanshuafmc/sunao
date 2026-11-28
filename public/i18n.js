@@ -26,6 +26,18 @@ export const STR = {
   tapToAnswer: { hi: 'जवाब देने के लिए बटन दबाइए', mr: 'उत्तर देण्यासाठी बटण दाबा', bn: 'উত্তর দিতে বোতাম টিপুন', en: 'Tap the button to answer' },
   tapToConfirm: { hi: '“हाँ” कहने या बदलाव बताने के लिए बटन दबाइए', mr: '“हो” म्हणण्यासाठी किंवा बदल सांगण्यासाठी बटण दाबा', bn: '“হ্যাঁ” বলতে বা বদল জানাতে বোতাম টিপুন', en: 'Tap to say “yes” or tell what to change' },
   checkingAI: { hi: 'Gemini से शब्द जाँच रहे हैं…', mr: 'Gemini कडून शब्द तपासत आहे…', bn: 'Gemini দিয়ে কথাগুলো মিলিয়ে দেখছি…', en: 'Checking the words with Gemini…' },
+  noChange: {
+    hi: 'कोई बदलाव समझ नहीं आया। सेव करने के लिए "हाँ" कहिए, या बताइए क्या बदलना है।',
+    mr: 'काही बदल समजला नाही. सेव्ह करण्यासाठी "हो" म्हणा, किंवा काय बदलायचे ते सांगा.',
+    bn: 'কোনো বদল বুঝতে পারিনি। সেভ করতে "হ্যাঁ" বলুন, অথবা কী বদলাতে হবে বলুন।',
+    en: 'I did not hear a change. Say "yes" to save, or tell me what to change.',
+  },
+  bnVoiceNote: {
+    hi: 'इस कंप्यूटर में बांग्ला आवाज़ नहीं है, इसलिए हिंदी आवाज़ में पढ़ रहे हैं।',
+    mr: 'या संगणकावर बांगला आवाज नाही, म्हणून हिंदी आवाजात वाचत आहे.',
+    bn: 'এই কম্পিউটারে বাংলা কণ্ঠ নেই, তাই হিন্দি কণ্ঠে পড়ছি।',
+    en: 'This computer has no Bengali voice, so Sunao reads Bengali with the Hindi voice.',
+  },
   understanding: { hi: 'समझ रहे हैं…', mr: 'समजून घेत आहोत…', bn: 'বুঝে নিচ্ছি…', en: 'Understanding…' },
   saving: { hi: 'सेव हो रहा है…', mr: 'सेव्ह होत आहे…', bn: 'সেভ হচ্ছে…', en: 'Saving…' },
   trySample: { hi: 'नमूना', mr: 'नमुना', bn: 'নমুনা', en: 'Try a sample' },
