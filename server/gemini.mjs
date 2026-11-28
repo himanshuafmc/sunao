@@ -106,10 +106,10 @@ export const AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav',
 export async function transcribeWithGemini(base64, mime, lang = 'hi', { timeoutMs = 12000 } = {}) {
   if (!geminiStatus().configured) throw new Error('key not set');
   const [language, script] = SCRIPT[lang] || SCRIPT.hi;
-  const prompt = `This is a short voice note from a home-care attendant in India about the elderly person she looks after.
-The language is ${language}; English words such as BP, sugar, tablet and glass are often mixed in.
-Write down exactly what she says, in ${script} script, with English words as she says them and numbers as digits.
-Do not translate, summarise, correct or add anything. If nothing can be understood, return an empty transcript.`;
+  const prompt = `Transcribe this short voice note exactly as spoken. It is from a home-care attendant in India, about the elderly person she looks after.
+Spoken language: ${language}, possibly mixed with English words.
+Write it in ${script} script; keep any English words in Latin script, as she says them. Write numbers as digits (240, 160/90).
+Write only what is clearly said. Do not add, guess, translate, correct or summarise. Leave out any part you cannot hear clearly. If nothing is clear, return an empty transcript.`;
   const parsed = await callGemini({
     contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: base64 } }, { text: prompt }] }],
     generationConfig: {
