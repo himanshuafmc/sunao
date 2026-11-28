@@ -128,7 +128,7 @@ API: `GET /api/state`, `POST /api/parse`, `POST /api/answer`, `POST /api/updates
 npm test
 ```
 
-44 tests cover the parser in Hindi, Marathi, Bengali, Hinglish and English, spoken numbers, every alert threshold, whole-day checks and settled alerts, medicine doses, family questions, and the API (including that it runs with no key).
+45 tests cover the parser in Hindi, Marathi, Bengali, Hinglish and English, spoken numbers, every alert threshold, whole-day checks and settled alerts, medicine doses, family questions, and the API (including that it runs with no key).
 
 ## Known limits
 
