@@ -63,3 +63,8 @@ test('the family summary has Bengali labels', () => {
   assert.equal(rows[0].label, 'খাবার');
   assert.match(rows[0].value, /পুরো/);
 });
+
+test('"save it" in any language counts as yes at the read-back', () => {
+  for (const s of ['সেভ করব', 'হ্যাঁ সেভ করো', 'ওকে', 'save it', 'सेव करो', 'ठीक है']) assert.equal(parseYesNo(s), 'yes', s);
+  assert.equal(parseYesNo('না, সেভ করবেন না'), 'no');
+});
