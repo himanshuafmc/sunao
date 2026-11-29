@@ -6,6 +6,21 @@ Built for the Scaler × Wispr Flow **India Runs on Voice** hackathon (Round 2, H
 
 > Prototype. All people and data in the app are fictional. Sunao keeps the care record and flags warning signs with fixed rules; it does **not** diagnose. In an emergency, call 108.
 
+## For reviewers: try it in 60 seconds
+
+- **Live app:** https://sunao-953026271997.asia-south1.run.app (no login; Gemini is switched on there).
+- **Demo video (3 min):** https://youtu.be/pVshFPHJgwk
+- On the left (attendant): tap **बोलिए / Speak** and say an update, or tap **▶ Sample**. Answer the question, hear the read-back, say **हाँ** (yes) or correct it ("आधा नहीं, पूरा खाया"). On the right (family): the headline, alerts, her words next to the record, today at a glance, 7-day charts, and **Ask Sunao**.
+- **Reset demo** (bottom of the family side) puts the fictional demo day back.
+
+| What the brief asks | Where it is |
+|---|---|
+| Main task done by voice | The update, follow-up answers, confirmation, correction and "summary sunao" all work by voice (`public/app.js`) |
+| Works end to end | Speak → questions → read-back → correct → save → family view and alerts |
+| Starts with `docker compose up`, no keys | `docker-compose.yml`, `Dockerfile`, `.env.example` |
+| Indian languages | Hindi, Marathi, Bengali, English and mixed speech (`server/parser.mjs`, `server/numbers.mjs`) |
+| Safety | 28 fixed alert rules, listed below (`server/rules.mjs`); whole-day checks (`server/day.mjs`) |
+
 ## Run it
 
 ```bash
